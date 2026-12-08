@@ -67,6 +67,27 @@ Onfon takes a `MessageParameters` array instead of a single message/receiver pai
 The checkbox is read by the `send_sms` hook, so it is the only switch to flip;
 SMS Settings stays authoritative for **Allowed Roles**.
 
+### Sending SMS from any form
+
+Every saved document gets a **Send SMS** button in the toolbar (same idea as
+`Send Email`). The dialog:
+
+- prefills every number it can find around the document:
+  - phone-ish fields on the document itself (`mobile_no`, `phone`, `cell_number`,
+    `whatsapp_number`, or any `Phone`/`Mobile` field) and phone child tables such
+    as `Contact Phone`;
+  - linked **Contact** records (explicit `Contact` link fields and contacts linked
+    through `Dynamic Link`, which covers Customer/Supplier/Lead/Employee/…);
+  - linked **Address** records (`phone`);
+- lets you edit a number, delete it, or add extra rows manually
+  (*Detect from Document* re-runs the detection);
+- has a message box with a live character/segment counter (GSM 160, unicode 70)
+  and, when approved sender IDs exist, a **Sender ID** picker;
+- sends everything in one `SendBulkSMS` request and reports any number that failed.
+
+Permissions: the user needs read access to the document **and** one of the roles in
+`SMS Settings > Allowed Roles` (the usual `check_sms_permission`).
+
 ### Behaviour notes
 
 - Numbers are normalised and de-duplicated before sending; invalid numbers are

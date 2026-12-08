@@ -77,7 +77,8 @@ def send_via_default_gateway(receiver_list, msg, sender_name: str = "", success_
 
 def send_via_onfon(
 	receiver_list, msg, sender_name: str = "", success_msg: bool = True, settings=None
-) -> None:
+) -> dict:
+	"""Send via the Onfon gateway; returns `{"sent": [...], "failed": {...}}`."""
 	settings = settings or frappe.get_cached_doc("Onfon SMS Settings")
 	message = frappe.safe_decode(msg or "").strip()
 	if not message:
@@ -137,6 +138,8 @@ def send_via_onfon(
 		if not sent:
 			frappe.throw(failed_msg)
 		frappe.msgprint(failed_msg, indicator="red", alert=True)
+
+	return {"sent": sent, "failed": failed}
 
 
 def _message_ids_by_number(response: dict, settings) -> dict[str, str]:

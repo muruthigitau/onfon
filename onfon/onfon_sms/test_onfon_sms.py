@@ -8,6 +8,8 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from onfon.onfon_sms import sms as onfon_sms
+from onfon.onfon_sms.api import get_sms_recipients, send_sms_from_document
+from onfon.onfon_sms.recipients import collect_recipients
 from onfon.onfon_sms.utils import (
 	chunked,
 	is_unicode_message,
@@ -344,3 +346,159 @@ class TestSMSSettingsOverride(OnfonTestCase):
 					{"doc_type": "SMS Settings", "field_name": fieldname, "property": "reqd"},
 				)
 			)
+
+
+class TestRecipients(OnfonTestCase):
+	def make_contact(self, mobile_no="0703012012", phone=None):
+		phone_nos = []
+		if mobile_no:
+			phone_nos.append(
+				{
+					"doctype": "Contact Phone",
+					"phone": mobile_no,
+					"is_primary_mobile_no": 1,
+				}
+			)
+		if phone:
+			phone_nos.append({"doctype": "Contact Phone", "phone": phone, "is_primary_phone": 1})
+
+		return frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "SMS Test Contact",
+				"phone_nos": phone_nos,
+			}
+		).insert()
+
+	def test_phone_fields_on_the_document_are_picked_up(self):
+		contact = self.make_contact(mobile_no="0703012012", phone="020 555 1234")
+
+		numbers = [row["number"] for row in collect_recipients(contact)]
+
+		self.assertIn("254703012012", numbers)
+		self.assertIn("254205551234", numbers)
+
+	def test_linked_address_phone_is_picked_up(self):
+		contact = self.make_contact()
+		frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": "SMS Test Address",
+				"address_type": "Billing",
+				"address_line1": "1 Test Street",
+				"city": "Nairobi",
+				"phone": "0703012020",
+				"links": [{"link_doctype": "Contact", "link_name": contact.name}],
+			}
+		).insert()
+
+		numbers = [row["number"] for row in collect_recipients(contact)]
+
+		self.assertIn("254703012020", numbers)
+
+	def test_linked_customer_contact_is_picked_up(self):
+		if not frappe.db.exists("DocType", "Customer"):
+			self.skipTest("Customer doctype not installed")
+
+		customer = frappe.get_doc(
+			{"doctype": "Customer", "customer_name": "SMS Test Customer", "customer_type": "Individual"}
+		).insert()
+		frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "SMS Customer Contact",
+				"phone_nos": [
+					{
+						"doctype": "Contact Phone",
+						"phone": "0703012030",
+						"is_primary_mobile_no": 1,
+					}
+				],
+				"links": [{"link_doctype": "Customer", "link_name": customer.name}],
+			}
+		).insert()
+
+		numbers = [row["number"] for row in collect_recipients(customer)]
+
+		self.assertIn("254703012030", numbers)
+
+	def test_numbers_are_deduplicated(self):
+		contact = self.make_contact(mobile_no="0703012012", phone="254703012012")
+
+		numbers = [row["number"] for row in collect_recipients(contact)]
+
+		self.assertEqual(numbers.count("254703012012"), 1)
+
+
+class TestDocumentSending(OnfonTestCase):
+	def setUp(self):
+		super().setUp()
+		self.contact = frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "SMS Send Contact",
+				"phone_nos": [
+					{
+						"doctype": "Contact Phone",
+						"phone": "0703012012",
+						"is_primary_mobile_no": 1,
+					}
+				],
+			}
+		).insert()
+
+	def test_recipients_endpoint_returns_numbers_and_senders(self):
+		result = get_sms_recipients("Contact", self.contact.name)
+
+		self.assertIn("254703012012", [row["number"] for row in result["recipients"]])
+		self.assertEqual(result["default_sender_id"], "ONFON")
+
+	def test_send_from_document_sends_one_bulk_request(self):
+		message = "Document SMS"
+		response = fake_response(
+			{
+				"ErrorCode": 0,
+				"Data": [
+					{"MobileNumber": "254703012012", "MessageId": "id-1"},
+					{"MobileNumber": "254703012013", "MessageId": "id-2"},
+				],
+			}
+		)
+
+		with patch("onfon.onfon_sms.client.requests.request", return_value=response) as request:
+			result = send_sms_from_document(
+				"Contact",
+				self.contact.name,
+				'["0703012012", "0703012013"]',
+				message,
+			)
+
+		self.assertEqual(
+			request.call_args.kwargs["json"]["MessageParameters"],
+			[
+				{"Number": "254703012012", "Text": message},
+				{"Number": "254703012013", "Text": message},
+			],
+		)
+		self.assertEqual(result["sent"], ["254703012012", "254703012013"])
+		self.assertEqual(get_sms_log(message).no_of_sent_sms, 2)
+
+	def test_empty_message_is_rejected(self):
+		self.assertRaises(
+			frappe.ValidationError,
+			send_sms_from_document,
+			"Contact",
+			self.contact.name,
+			'["0703012012"]',
+			"   ",
+		)
+
+	def test_missing_numbers_are_rejected(self):
+		self.assertRaises(
+			frappe.ValidationError,
+			send_sms_from_document,
+			"Contact",
+			self.contact.name,
+			"[]",
+			"Hello",
+		)

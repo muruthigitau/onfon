@@ -26,6 +26,10 @@ after_migrate = ["onfon.setup.after_migrate"]
 
 doctype_js = {"SMS Settings": "public/js/sms_settings.js"}
 
+# Advanced sending: a "Send SMS" dialog on every form (recipients picked from the
+# document, editable, message + sender id).
+app_include_js = ["/assets/onfon/js/sms_dialog.js"]
+
 doc_events = {"SMS Settings": {"validate": "onfon.overrides.sms_settings.validate"}}
 
 
