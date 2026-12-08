@@ -1,0 +1,84 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"onfon_hdr\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h3\\\">Onfon SMS</span>\",\"col\":12}},{\"id\":\"onfon_spc\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"onfon_shc_settings\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Onfon SMS Settings\",\"col\":4}},{\"id\":\"onfon_shc_log\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SMS Log\",\"col\":4}},{\"id\":\"onfon_crd_setup\",\"type\":\"card\",\"data\":{\"card_name\":\"Setup\",\"col\":4}},{\"id\":\"onfon_crd_logs\",\"type\":\"card\",\"data\":{\"card_name\":\"Logs\",\"col\":4}}]",
+ "creation": "2026-12-08 10:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "message-1",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Onfon SMS",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Setup",
+   "link_count": 1,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Onfon SMS Settings",
+   "link_count": 0,
+   "link_to": "Onfon SMS Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Logs",
+   "link_count": 1,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "SMS Log",
+   "link_count": 0,
+   "link_to": "SMS Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-08 15:55:00.000000",
+ "modified_by": "Administrator",
+ "module": "Onfon SMS",
+ "name": "Onfon SMS",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 50.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Onfon SMS Settings",
+   "link_to": "Onfon SMS Settings",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "SMS Log",
+   "link_to": "SMS Log",
+   "stats_filter": "[]",
+   "type": "DocType"
+  }
+ ],
+ "title": "Onfon SMS"
+}

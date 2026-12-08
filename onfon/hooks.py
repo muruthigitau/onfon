@@ -5,6 +5,30 @@ app_description = "Onfon SMS"
 app_email = "muruthigitau@gmail.com"
 app_license = "agpl-3.0"
 
+# SMS Gateway
+# -----------
+# Frappe posts one request per recipient because its generic gateway template has
+# a single message parameter and a single receiver parameter. Onfon instead takes
+# a MessageParameters array, so `send_sms` is overridden to batch the recipients
+# into one (or a few) SendBulkSMS requests. Frappe's own `send_sms` wrapper still
+# runs the SMS Settings -> Allowed Roles permission check, and the standard
+# SMS Log / SMS Center / Notification channel flows are unchanged.
+send_sms = ["onfon.onfon_sms.sms.send_sms"]
+
+# SMS Settings override
+# ---------------------
+# Onfon SMS Settings drives everything; Frappe's SMS Settings only keeps the
+# Allowed Roles + a link to the Onfon configuration. The link is added as a
+# Custom Field and the message/receiver parameters become optional, because
+# Onfon takes a MessageParameters array instead.
+after_install = "onfon.setup.after_install"
+after_migrate = ["onfon.setup.after_migrate"]
+
+doctype_js = {"SMS Settings": "public/js/sms_settings.js"}
+
+doc_events = {"SMS Settings": {"validate": "onfon.overrides.sms_settings.validate"}}
+
+
 # Apps
 # ------------------
 
@@ -278,4 +302,3 @@ app_license = "agpl-3.0"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-
